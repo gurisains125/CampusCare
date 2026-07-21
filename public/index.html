@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusCare - College Complaint & Grievance Redressal System</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="brand" onclick="App.switchTab('feed')">
+        <div class="brand-icon">🎓</div>
+        <div class="brand-title">
+          <span>CampusCare</span>
+          <span class="brand-sub">Grievance Redressal Portal</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <!-- Anti-Ragging / SOS Hotline -->
+        <button class="sos-btn" onclick="App.openEmergencyModal()" title="24/7 Anti-Ragging & Emergency Help">
+          <span>🚨</span>
+          <span>SOS / Anti-Ragging</span>
+        </button>
+
+        <!-- Role & User Switcher for demo & multi-user testing -->
+        <div class="role-switcher-box">
+          <span class="role-label">Active User:</span>
+          <select id="userSelector" class="role-select" onchange="App.handleUserChange(this.value)">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <!-- New Complaint Button -->
+        <button class="btn-blue" onclick="App.openNewComplaintModal()">
+          <span>➕</span>
+          <span>Lodge Complaint</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Campus Announcements Ticker -->
+  <div id="announcementBanner" class="announcement-bar">
+    <div class="announcement-content">
+      <span class="badge-notice">Campus Notice</span>
+      <span id="announcementText" style="flex:1;font-weight:500;">Loading latest campus announcements...</span>
+      <span id="announcementDate" style="font-size:0.75rem;opacity:0.8;"></span>
+    </div>
+  </div>
+
+  <!-- Main App Wrapper -->
+  <main class="main-wrapper">
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" id="tab-feed" onclick="App.switchTab('feed')">
+        <span>🌐</span>
+        <span>Campus Feed</span>
+        <span class="tab-badge" id="badge-feed">0</span>
+      </button>
+
+      <button class="tab-btn" id="tab-my" onclick="App.switchTab('my')">
+        <span>🙋‍♂️</span>
+        <span>My Complaints</span>
+        <span class="tab-badge" id="badge-my">0</span>
+      </button>
+
+      <button class="tab-btn" id="tab-desk" onclick="App.switchTab('desk')">
+        <span>🛡️</span>
+        <span>Staff / Authority Desk</span>
+        <span class="tab-badge" id="badge-desk">0</span>
+      </button>
+
+      <button class="tab-btn" id="tab-analytics" onclick="App.switchTab('analytics')">
+        <span>📊</span>
+        <span>Analytics & SLA</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: Campus Feed (Public student issues with upvotes) -->
+    <section id="view-feed" class="view-section">
+      <div class="action-banner">
+        <div class="banner-text">
+          <h2>Student Grievance & Facility Portal</h2>
+          <p>Voice your concerns transparently, upvote shared campus issues, and track resolutions in real-time.</p>
+        </div>
+        <button class="btn-primary" onclick="App.openNewComplaintModal()">
+          <span>✍️</span>
+          <span>Submit a Complaint</span>
+        </button>
+      </div>
+
+      <!-- Filters & Search -->
+      <div class="filter-bar">
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="text" id="feedSearch" placeholder="Search by title, location, or ticket ID..." oninput="App.applyFilters()">
+        </div>
+
+        <div class="filter-group">
+          <select id="feedCategory" class="filter-select" onchange="App.applyFilters()">
+            <option value="All">All Categories</option>
+            <option value="Hostel & Mess">Hostel & Mess</option>
+            <option value="Campus WiFi & IT">Campus WiFi & IT</option>
+            <option value="Academic & Exams">Academic & Exams</option>
+            <option value="Infrastructure & Maintenance">Infrastructure & Maintenance</option>
+            <option value="Anti-Ragging & Harassment">Anti-Ragging & Harassment</option>
+            <option value="Canteen & Food">Canteen & Food</option>
+            <option value="Library & Lab">Library & Lab</option>
+          </select>
+
+          <select id="feedStatus" class="filter-select" onchange="App.applyFilters()">
+            <option value="All">All Statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+
+          <select id="feedPriority" class="filter-select" onchange="App.applyFilters()">
+            <option value="All">All Priorities</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+
+          <button class="btn-outline" onclick="App.resetFilters()">
+            <span>🔄</span>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Complaints Grid -->
+      <div id="complaintsGrid" class="complaints-grid">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- TAB 2: My Complaints -->
+    <section id="view-my" class="view-section" style="display:none;">
+      <div class="filter-bar">
+        <div style="font-weight:700;font-size:1.1rem;display:flex;align-items:center;gap:0.5rem;">
+          <span>📋</span>
+          <span id="myComplaintsHeading">My Filed Complaints</span>
+        </div>
+        <div class="filter-group">
+          <select id="myStatusFilter" class="filter-select" onchange="App.renderMyComplaints()">
+            <option value="All">All Statuses</option>
+            <option value="Active">Active / Pending</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+          <button class="btn-blue" onclick="App.openNewComplaintModal()">
+            <span>➕</span>
+            <span>New Complaint</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="myComplaintsGrid" class="complaints-grid">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- TAB 3: Staff / Authority Desk -->
+    <section id="view-desk" class="view-section" style="display:none;">
+      <div class="filter-bar">
+        <div style="font-weight:700;font-size:1.1rem;display:flex;align-items:center;gap:0.5rem;">
+          <span>🛡️</span>
+          <span>Department Grievance Triage Desk</span>
+        </div>
+        <div class="filter-group">
+          <select id="deskDepartment" class="filter-select" onchange="App.loadDeskComplaints()">
+            <option value="All">All Departments</option>
+            <option value="Hostel & Facilities">Hostel & Facilities</option>
+            <option value="Campus WiFi & IT">Campus WiFi & IT</option>
+            <option value="Infrastructure & Maintenance">Infrastructure & Maintenance</option>
+            <option value="Academic & Exams">Academic & Exams</option>
+            <option value="Student Affairs">Student Affairs</option>
+          </select>
+
+          <select id="deskStatus" class="filter-select" onchange="App.loadDeskComplaints()">
+            <option value="All">All Statuses</option>
+            <option value="Submitted">Submitted (Needs Action)</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+
+          <button class="btn-outline" onclick="App.loadDeskComplaints()">
+            <span>🔄</span> Refresh
+          </button>
+        </div>
+      </div>
+
+      <div id="deskComplaintsGrid" class="complaints-grid">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- TAB 4: Analytics & SLA -->
+    <section id="view-analytics" class="view-section" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <h2 style="font-size:1.35rem;font-weight:700;">Campus Grievance Analytics & SLA Metrics</h2>
+          <p style="color:var(--text-secondary);font-size:0.88rem;">Monitor resolution turnaround times, category volume, and student satisfaction ratings.</p>
+        </div>
+        <div style="display:flex;gap:0.75rem;">
+          <button class="btn-outline" onclick="App.exportCSV()">
+            <span>📥</span> Export CSV Report
+          </button>
+          <button class="btn-blue" onclick="App.openNoticeModal()">
+            <span>📢</span> Post Campus Notice
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Stat Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-header">
+            <span>Total Lodged</span>
+            <span>📝</span>
+          </div>
+          <div class="stat-num" id="stat-total">0</div>
+          <div class="stat-detail">Lifetime complaints recorded</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <span>Resolved</span>
+            <span>✅</span>
+          </div>
+          <div class="stat-num" id="stat-resolved" style="color:var(--status-resolved);">0</div>
+          <div class="stat-detail"><span id="stat-rate">0%</span> resolution efficiency</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <span>In Progress</span>
+            <span>⚡</span>
+          </div>
+          <div class="stat-num" id="stat-progress" style="color:var(--status-progress);">0</div>
+          <div class="stat-detail">Under active repair or review</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <span>Critical / Escalated</span>
+            <span>🚨</span>
+          </div>
+          <div class="stat-num" id="stat-critical" style="color:var(--priority-crit);">0</div>
+          <div class="stat-detail">Priority SLA under 12-24 hrs</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <span>Student Rating</span>
+            <span>⭐</span>
+          </div>
+          <div class="stat-num" id="stat-rating" style="color:#d97706;">5.0</div>
+          <div class="stat-detail">Based on resolved feedback</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>Volume by Category</span>
+            <span>📊</span>
+          </div>
+          <div id="categoryChart" class="chart-box"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>Resolution Status Breakdown</span>
+            <span>🍩</span>
+          </div>
+          <div id="statusChart" class="chart-box"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>Department Efficiency</span>
+            <span>🏢</span>
+          </div>
+          <div id="departmentChart" class="chart-box"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>Priority Distribution</span>
+            <span>⚡</span>
+          </div>
+          <div id="priorityChart" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: LODGE NEW COMPLAINT -->
+  <div id="newComplaintModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">✍️ Lodge a New Campus Complaint</div>
+        <button class="modal-close" onclick="App.closeModals()">✕</button>
+      </div>
+      <form id="complaintForm" onsubmit="App.handleComplaintSubmit(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">
+              <span>Title / Subject *</span>
+              <span class="form-hint">Summarize the issue briefly</span>
+            </label>
+            <input type="text" id="formTitle" class="form-control" placeholder="e.g. Broken water tap in Hostel 2 Room 104" required>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <select id="formCategory" class="form-control" required onchange="App.handleCategoryChange(this.value)">
+                <option value="Hostel & Mess">Hostel & Mess</option>
+                <option value="Campus WiFi & IT">Campus WiFi & IT</option>
+                <option value="Academic & Exams">Academic & Exams</option>
+                <option value="Infrastructure & Maintenance">Infrastructure & Maintenance</option>
+                <option value="Anti-Ragging & Harassment">Anti-Ragging & Harassment</option>
+                <option value="Canteen & Food">Canteen & Food</option>
+                <option value="Library & Lab">Library & Lab</option>
+                <option value="Transport & Bus">Transport & Bus</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Priority Level *</label>
+              <select id="formPriority" class="form-control" required>
+                <option value="Medium">Medium (SLA: 48 hrs)</option>
+                <option value="High">High (SLA: 24 hrs)</option>
+                <option value="Critical">Critical (SLA: 12 hrs)</option>
+                <option value="Low">Low (SLA: 72 hrs)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Specific Location *</label>
+            <input type="text" id="formLocation" class="form-control" placeholder="e.g. Girls Hostel B - 2nd Floor Washroom / Lab 301" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Detailed Description *</label>
+            <textarea id="formDescription" class="form-control" placeholder="Provide full context, timing, what you observed, and any previous attempts to report..." required></textarea>
+          </div>
+
+          <!-- Attachment simulation -->
+          <div class="form-group">
+            <label class="form-label">
+              <span>Photo / Document Evidence (Optional)</span>
+              <span class="form-hint">Helps technicians verify the exact defect</span>
+            </label>
+            <input type="file" id="formAttachment" class="form-control" accept="image/*,.pdf" onchange="App.handleFilePreview(this)">
+            <div id="attachmentPreview" style="display:none;margin-top:0.5rem;font-size:0.8rem;color:#0284c7;"></div>
+          </div>
+
+          <!-- Privacy & Anonymity Controls -->
+          <div style="display:flex;flex-direction:column;gap:0.75rem;">
+            <label class="checkbox-card">
+              <input type="checkbox" id="formAnonymous">
+              <div>
+                <div class="checkbox-title">🕵️ Submit Anonymously</div>
+                <div class="checkbox-desc">Your name and roll number will be concealed from public view and department staff. Recommended for sensitive harassment or whistleblower reports.</div>
+              </div>
+            </label>
+
+            <label class="checkbox-card">
+              <input type="checkbox" id="formPublic" checked>
+              <div>
+                <div class="checkbox-title">📢 Share to Campus Feed</div>
+                <div class="checkbox-desc">Allow other students to view and upvote this issue. Uncheck if this is a private personal grievance.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-header" style="justify-content:flex-end;gap:0.75rem;">
+          <button type="button" class="btn-outline" onclick="App.closeModals()">Cancel</button>
+          <button type="submit" class="btn-blue">Submit Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPLAINT DETAIL & TRIAGE -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:780px;">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          <span id="detailTicketId" class="ticket-tag">CMP-2026-1001</span>
+          <span id="detailPriorityBadge" class="badge"></span>
+          <span id="detailStatusBadge" class="badge"></span>
+        </div>
+        <button class="modal-close" onclick="App.closeModals()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <h3 id="detailTitle" style="font-size:1.25rem;font-weight:700;color:var(--text-primary);line-height:1.35;"></h3>
+        
+        <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem 1rem;display:flex;flex-wrap:wrap;gap:1.5rem;font-size:0.82rem;">
+          <div><strong>Category:</strong> <span id="detailCategory"></span></div>
+          <div><strong>Location:</strong> <span id="detailLocation"></span></div>
+          <div><strong>Filed by:</strong> <span id="detailStudent"></span></div>
+          <div><strong>Department:</strong> <span id="detailDepartment"></span></div>
+          <div><strong>Assigned To:</strong> <span id="detailAssignee" style="font-weight:600;color:var(--primary);"></span></div>
+          <div><strong>SLA Target:</strong> <span id="detailSLA"></span></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <div id="detailDescription" style="font-size:0.92rem;line-height:1.5;color:var(--text-secondary);background:white;padding:0.85rem;border-radius:var(--radius-sm);border:1px solid var(--border);"></div>
+        </div>
+
+        <!-- Resolution Note (if resolved) -->
+        <div id="detailResolutionBox" style="display:none;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:var(--radius-sm);padding:0.85rem;">
+          <div style="font-size:0.85rem;font-weight:700;color:#065f46;margin-bottom:0.25rem;">✅ Resolution Summary</div>
+          <div id="detailResolutionText" style="font-size:0.88rem;color:#047857;"></div>
+        </div>
+
+        <!-- Student Rating Section (Visible if resolved and student views it) -->
+        <div id="detailRatingBox" style="display:none;background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius-sm);padding:0.85rem;">
+          <div style="font-size:0.88rem;font-weight:700;color:#92400e;margin-bottom:0.35rem;">Rate Your Satisfaction</div>
+          <div id="detailRatingStars" class="rating-stars" style="margin-bottom:0.5rem;">
+            <span class="rating-star" onclick="App.setRatingScore(1)">★</span>
+            <span class="rating-star" onclick="App.setRatingScore(2)">★</span>
+            <span class="rating-star" onclick="App.setRatingScore(3)">★</span>
+            <span class="rating-star" onclick="App.setRatingScore(4)">★</span>
+            <span class="rating-star" onclick="App.setRatingScore(5)">★</span>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <input type="text" id="ratingFeedback" class="form-control" placeholder="Optional comments on how quickly/well it was fixed...">
+            <button class="btn-blue" onclick="App.submitRating()">Submit Rating</button>
+          </div>
+        </div>
+
+        <!-- Staff / Authority Triage Actions Box (Visible to staff/admin) -->
+        <div id="detailStaffActions" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:0.88rem;font-weight:700;color:#1e293b;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.4rem;">
+            <span>🛠️</span> Staff Triage & Status Update
+          </div>
+          
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem;">
+            <div>
+              <label class="form-label">Change Status</label>
+              <select id="triageStatus" class="form-control" onchange="App.handleTriageStatusChange(this.value)">
+                <option value="Under Review">Under Review</option>
+                <option value="Assigned">Assigned</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="form-label">Assign Technician / Staff</label>
+              <select id="triageAssignee" class="form-control">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="triageResolutionGroup" style="display:none;margin-bottom:0.75rem;">
+            <label class="form-label">Resolution Details (Visible to student)</label>
+            <input type="text" id="triageResolutionNote" class="form-control" placeholder="Describe the fix or action taken...">
+          </div>
+
+          <div class="form-group" style="margin-bottom:0.75rem;">
+            <label class="form-label">Status Change Note / Remark</label>
+            <input type="text" id="triageNote" class="form-control" placeholder="e.g. Dispatched plumber with replacement seal...">
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+            <button class="btn-outline" onclick="App.assignStaffToTicket()">Assign Staff</button>
+            <button class="btn-blue" onclick="App.updateTicketStatus()">Update Status</button>
+          </div>
+        </div>
+
+        <!-- Activity Timeline -->
+        <div class="form-group">
+          <label class="form-label">Status Progression Timeline</label>
+          <div id="detailTimeline" class="timeline-track">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Comments & Messages -->
+        <div class="form-group">
+          <label class="form-label">Discussion & Messages</label>
+          <div id="detailComments" class="comments-list">
+            <!-- Rendered dynamically -->
+          </div>
+          
+          <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+            <input type="text" id="newCommentInput" class="form-control" placeholder="Write a response or query...">
+            <button class="btn-blue" onclick="App.submitComment()">Send</button>
+          </div>
+          <div id="internalCommentCheck" style="display:none;margin-top:0.35rem;font-size:0.75rem;">
+            <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;color:#854d0e;">
+              <input type="checkbox" id="commentIsInternal">
+              <span>🔒 Internal Staff Note (Concealed from students)</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: POST CAMPUS NOTICE -->
+  <div id="noticeModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">📢 Post Campus Notice</div>
+        <button class="modal-close" onclick="App.closeModals()">✕</button>
+      </div>
+      <form onsubmit="App.handleNoticeSubmit(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Notice Headline *</label>
+            <input type="text" id="noticeTitle" class="form-control" placeholder="e.g. Emergency Water Tank Cleaning Notice" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select id="noticeCategory" class="form-control" required>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Urgent Notice">Urgent Notice</option>
+              <option value="Facility Update">Facility Update</option>
+              <option value="Advisory">Advisory</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Notice Details *</label>
+            <textarea id="noticeContent" class="form-control" placeholder="Explain the notice timing, affected areas, and alternate arrangements..." required></textarea>
+          </div>
+        </div>
+
+        <div class="modal-header" style="justify-content:flex-end;gap:0.75rem;">
+          <button type="button" class="btn-outline" onclick="App.closeModals()">Cancel</button>
+          <button type="submit" class="btn-blue">Publish Notice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SOS / ANTI-RAGGING EMERGENCY -->
+  <div id="emergencyModal" class="modal-backdrop">
+    <div class="modal-card" style="border-top:4px solid #e11d48;">
+      <div class="modal-header">
+        <div class="modal-title" style="color:#be123c;display:flex;align-items:center;gap:0.5rem;">
+          <span>🚨</span> Campus Emergency & Anti-Ragging Cell
+        </div>
+        <button class="modal-close" onclick="App.closeModals()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.92rem;color:var(--text-secondary);line-height:1.5;">
+          Our college maintains a strict <strong>Zero Tolerance Policy</strong> against ragging, harassment, stalking, or intimidation. If you or someone you know is in immediate distress, utilize these contacts directly or file an anonymous emergency ticket below.
+        </p>
+
+        <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:var(--radius-sm);padding:1rem;display:flex;flex-direction:column;gap:0.75rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:700;color:#9f1239;">24x7 Campus Security Control Room</div>
+              <div style="font-size:0.8rem;color:#be123c;">Gate 1 Main Guard Post & Patrolling Squad</div>
+            </div>
+            <a href="tel:1800226787" style="font-weight:700;color:#e11d48;text-decoration:none;font-size:1.1rem;background:white;padding:0.4rem 0.75rem;border-radius:var(--radius-sm);border:1px solid #fecdd3;">📞 1800-22-6787</a>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:700;color:#9f1239;">Dean of Student Welfare (Direct Line)</div>
+              <div style="font-size:0.8rem;color:#be123c;">Confidential grievance inquiry desk</div>
+            </div>
+            <a href="tel:9876500001" style="font-weight:700;color:#e11d48;text-decoration:none;font-size:1.1rem;background:white;padding:0.4rem 0.75rem;border-radius:var(--radius-sm);border:1px solid #fecdd3;">📞 98765-00001</a>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:700;color:#9f1239;">National Anti-Ragging Helpline</div>
+              <div style="font-size:0.8rem;color:#be123c;">UGC Govt of India Toll Free</div>
+            </div>
+            <a href="tel:18001805522" style="font-weight:700;color:#e11d48;text-decoration:none;font-size:1.1rem;background:white;padding:0.4rem 0.75rem;border-radius:var(--radius-sm);border:1px solid #fecdd3;">📞 1800-180-5522</a>
+          </div>
+        </div>
+
+        <div style="text-align:center;padding:0.5rem 0;">
+          <button class="btn-blue" style="background:#be123c;width:100%;justify-content:center;padding:0.8rem;" onclick="App.openEmergencyLodge()">
+            <span>🛡️</span> Lodge Urgent Anonymous Harassment Grievance
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Client-side Scripts -->
+  <script src="/js/charts.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
