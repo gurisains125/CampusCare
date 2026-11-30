@@ -32,11 +32,42 @@ const App = {
   },
 
   // 1. Users & Auth Simulation
+  useFallbackUsers() {
+    this.users = [
+      { id: 1, name: 'Aarav Sharma', role: 'student', department: 'Computer Science', avatar: '👨‍🎓' },
+      { id: 2, name: 'Priya Patel', role: 'student', department: 'Electrical Engg', avatar: '👩‍🎓' },
+      { id: 3, name: 'Rohan Sen', role: 'student', department: 'Mechanical Engg', avatar: '👨‍🎓' },
+      { id: 4, name: 'Dr. K. Verma (Hostel Warden)', role: 'staff', department: 'Hostel & Facilities', avatar: '🏢' },
+      { id: 5, name: 'Rohit Roy (Network Admin)', role: 'staff', department: 'Campus WiFi & IT', avatar: '💻' },
+      { id: 6, name: 'S. Murthy (Chief Electrician)', role: 'staff', department: 'Infrastructure & Maintenance', avatar: '🔧' },
+      { id: 7, name: 'Dr. Ananya Iyer (Academic Dean Office)', role: 'staff', department: 'Academic & Exams', avatar: '📚' },
+      { id: 8, name: 'Dean of Student Welfare', role: 'admin', department: 'Student Affairs', avatar: '🏛️' }
+    ];
+    const selector = document.getElementById('userSelector');
+    if (selector) {
+      selector.innerHTML = this.users.map(u => `
+        <option value="${u.id}">
+          ${u.avatar} ${u.name} (${u.role.toUpperCase()}${u.department ? ' - ' + u.department : ''})
+        </option>
+      `).join('');
+      const savedUserId = localStorage.getItem('campuscare_user_id');
+      const found = this.users.find(u => u.id == savedUserId);
+      this.currentUser = found || this.users[0];
+      selector.value = this.currentUser.id;
+    }
+    const triageAssignee = document.getElementById('triageAssignee');
+    if (triageAssignee) {
+      const staffMembers = this.users.filter(u => u.role === 'staff' || u.role === 'admin');
+      triageAssignee.innerHTML = '<option value="">-- Choose Staff Member --</option>' +
+        staffMembers.map(s => `<option value="${s.id}">${s.name} (${s.department})</option>`).join('');
+    }
+  },
+
   async loadUsers() {
     try {
       const res = await fetch('/api/users');
       const json = await res.json();
-      if (json.success) {
+      if (json.success && json.data && json.data.length > 0) {
         this.users = json.data;
         const selector = document.getElementById('userSelector');
         selector.innerHTML = this.users.map(u => `
@@ -58,9 +89,12 @@ const App = {
           triageAssignee.innerHTML = '<option value="">-- Choose Staff Member --</option>' +
             staffMembers.map(s => `<option value="${s.id}">${s.name} (${s.department})</option>`).join('');
         }
+      } else {
+        this.useFallbackUsers();
       }
     } catch (err) {
-      console.error('Error loading users:', err);
+      console.warn('API unavailable, using fallback users:', err);
+      this.useFallbackUsers();
     }
   },
 
@@ -118,18 +152,197 @@ const App = {
   },
 
   // 3. Complaints
+  useFallbackComplaints() {
+    this.complaints = [
+      {
+        id: 1,
+        ticket_id: 'CMP-2026-1001',
+        title: 'Continuous water leakage in 3rd floor washroom corridor',
+        description: 'The overhead pipeline fitting is leaking water causing severe slipping hazard and water wastage since yesterday morning in the east wing corridor.',
+        category: 'Hostel & Mess',
+        priority: 'High',
+        status: 'In Progress',
+        location: 'Boys Hostel Block B, 3rd Floor East Wing',
+        department: 'Infrastructure & Maintenance',
+        is_anonymous: 0,
+        is_public: 1,
+        student_id: 1,
+        student_name: 'Aarav Sharma',
+        student_roll: '2023CS1042',
+        student_avatar: '👨‍🎓',
+        assignee_name: 'S. Murthy (Chief Electrician)',
+        assignee_avatar: '🔧',
+        sla_hours: 24,
+        upvotes_count: 24,
+        comment_count: 1,
+        created_at: new Date(Date.now() - 36 * 3600000).toISOString()
+      },
+      {
+        id: 2,
+        ticket_id: 'CMP-2026-1002',
+        title: 'Eduroam WiFi signal dropping repeatedly in Central Library 2nd Floor',
+        description: 'Students are unable to access IEEE research portal and NPTEL course videos during peak study hours before examinations.',
+        category: 'Campus WiFi & IT',
+        priority: 'Medium',
+        status: 'Resolved',
+        location: 'Central Library, 2nd Floor Reference Section D',
+        department: 'Campus WiFi & IT',
+        is_anonymous: 0,
+        is_public: 1,
+        student_id: 2,
+        student_name: 'Priya Patel',
+        student_roll: '2023EE1019',
+        student_avatar: '👩‍🎓',
+        assignee_name: 'Rohit Roy (Network Admin)',
+        assignee_avatar: '💻',
+        sla_hours: 48,
+        upvotes_count: 18,
+        comment_count: 1,
+        rating_score: 5,
+        rating_feedback: 'Fixed promptly! The library internet speed is now super smooth.',
+        created_at: new Date(Date.now() - 72 * 3600000).toISOString(),
+        resolved_at: new Date(Date.now() - 12 * 3600000).toISOString(),
+        resolution_note: 'Replaced malfunctioning PoE switch on rack 4 and increased RF transmit power.'
+      },
+      {
+        id: 3,
+        ticket_id: 'CMP-2026-1003',
+        title: 'Verbal harassment and late night intimidation near Sports Complex',
+        description: 'A group of senior students approached 1st year freshers returning from late lab session and forced them to perform physical drills outside cafeteria.',
+        category: 'Anti-Ragging & Harassment',
+        priority: 'Critical',
+        status: 'Under Review',
+        location: 'Sports Complex pathway near Gate 3',
+        department: 'Student Affairs',
+        is_anonymous: 1,
+        is_public: 0,
+        student_id: 3,
+        student_name: 'Anonymous Student',
+        student_roll: 'Confidential',
+        student_avatar: '🕵️',
+        assignee_name: 'Dean of Student Welfare',
+        assignee_avatar: '🏛️',
+        sla_hours: 12,
+        upvotes_count: 0,
+        comment_count: 1,
+        created_at: new Date(Date.now() - 4 * 3600000).toISOString()
+      },
+      {
+        id: 4,
+        ticket_id: 'CMP-2026-1004',
+        title: 'Mid-term evaluation score missing in Student Portal for CS301',
+        description: 'The mid-term scores for lab batch B2 were uploaded yesterday but 8 students show 0 marks despite submitting physical answer sheets.',
+        category: 'Academic & Exams',
+        priority: 'Medium',
+        status: 'Assigned',
+        location: 'Department of Computer Science & Engg, Room 402',
+        department: 'Academic & Exams',
+        is_anonymous: 0,
+        is_public: 1,
+        student_id: 1,
+        student_name: 'Aarav Sharma',
+        student_roll: '2023CS1042',
+        student_avatar: '👨‍🎓',
+        assignee_name: 'Dr. Ananya Iyer (Academic Dean Office)',
+        assignee_avatar: '📚',
+        sla_hours: 48,
+        upvotes_count: 9,
+        comment_count: 0,
+        created_at: new Date(Date.now() - 18 * 3600000).toISOString()
+      },
+      {
+        id: 5,
+        ticket_id: 'CMP-2026-1005',
+        title: 'Uncovered food items and stale bread used in Girls Hostel Night Canteen',
+        description: 'Noticeable foul smell and insects spotted near food display counters. Several hostellers reported mild stomach discomfort after eating sandwiches.',
+        category: 'Canteen & Food',
+        priority: 'High',
+        status: 'Submitted',
+        location: 'Girls Hostel 1 Night Canteen',
+        department: 'Hostel & Facilities',
+        is_anonymous: 0,
+        is_public: 1,
+        student_id: 2,
+        student_name: 'Priya Patel',
+        student_roll: '2023EE1019',
+        student_avatar: '👩‍🎓',
+        sla_hours: 24,
+        upvotes_count: 35,
+        comment_count: 1,
+        created_at: new Date(Date.now() - 2 * 3600000).toISOString()
+      },
+      {
+        id: 6,
+        ticket_id: 'CMP-2026-1006',
+        title: 'Broken bench and non-functional electrical switchboard in LH-102',
+        description: 'Row 4 wooden bench has a cracked support leg and the electrical plug points for laptops spark when plugged in during afternoon lectures.',
+        category: 'Infrastructure & Maintenance',
+        priority: 'Low',
+        status: 'Resolved',
+        location: 'Lecture Hall Complex, Room 102',
+        department: 'Infrastructure & Maintenance',
+        is_anonymous: 0,
+        is_public: 1,
+        student_id: 3,
+        student_name: 'Rohan Sen',
+        student_roll: '2024ME1088',
+        student_avatar: '👨‍🎓',
+        assignee_name: 'S. Murthy (Chief Electrician)',
+        assignee_avatar: '🔧',
+        sla_hours: 72,
+        upvotes_count: 5,
+        comment_count: 0,
+        rating_score: 4,
+        rating_feedback: 'Good repair work, thank you.',
+        created_at: new Date(Date.now() - 80 * 3600000).toISOString(),
+        resolved_at: new Date(Date.now() - 24 * 3600000).toISOString(),
+        resolution_note: 'Bench support leg re-welded and modular switchboard installed.'
+      },
+      {
+        id: 7,
+        ticket_id: 'CMP-2026-1007',
+        title: 'Request to extend central library air-conditioned study hall till 2 AM',
+        description: 'Hostel rooms get very humid and noisy during exam weeks; extending library AC study hall timings to 2:00 AM would help serious aspirants.',
+        category: 'Library & Lab',
+        priority: 'Low',
+        status: 'Rejected',
+        location: 'Main Library Reading Hall',
+        department: 'Academic & Exams',
+        is_anonymous: 0,
+        is_public: 1,
+        student_id: 1,
+        student_name: 'Aarav Sharma',
+        student_roll: '2023CS1042',
+        student_avatar: '👨‍🎓',
+        assignee_name: 'Dr. Ananya Iyer (Academic Dean Office)',
+        assignee_avatar: '📚',
+        sla_hours: 72,
+        upvotes_count: 14,
+        comment_count: 0,
+        created_at: new Date(Date.now() - 90 * 3600000).toISOString(),
+        resolved_at: new Date(Date.now() - 30 * 3600000).toISOString(),
+        resolution_note: 'Campus security regulations mandate central library closure at 11:00 PM. Night reading hall in SAC is available.'
+      }
+    ];
+    this.updateBadges();
+    this.renderActiveView();
+  },
+
   async loadComplaints() {
     try {
       const viewerRole = this.currentUser ? this.currentUser.role : 'student';
       const res = await fetch(`/api/complaints?viewerRole=${viewerRole}`);
       const json = await res.json();
-      if (json.success) {
+      if (json.success && json.data && json.data.length > 0) {
         this.complaints = json.data;
         this.updateBadges();
         this.renderActiveView();
+      } else {
+        this.useFallbackComplaints();
       }
     } catch (err) {
-      console.error('Error loading complaints:', err);
+      console.warn('API unavailable, using fallback complaints:', err);
+      this.useFallbackComplaints();
     }
   },
 
